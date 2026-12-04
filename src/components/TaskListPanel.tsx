@@ -56,8 +56,16 @@ export function TaskListPanel({
     "",
     "",
   ]);
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | TaskStatus
+  >("all");
 
   const topLevelTasks = tasks.filter((t) => !t.parent_task_id);
+  const filteredTasks = topLevelTasks.filter((t) => {
+    if (statusFilter === "all") return true;
+    if (statusFilter === "active") return t.status !== "done";
+    return t.status === statusFilter;
+  });
   const subtasksByParent = tasks.reduce<Record<number, Task[]>>((acc, t) => {
     if (t.parent_task_id) {
       if (!acc[t.parent_task_id]) acc[t.parent_task_id] = [];
@@ -222,14 +230,51 @@ export function TaskListPanel({
         </div>
       </form>
 
+      {/* Status Filters */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(
+          [
+            { id: "all", label: "Все", count: topLevelTasks.length },
+            {
+              id: "active",
+              label: "Активные",
+              count: topLevelTasks.filter((t) => t.status !== "done").length,
+            },
+            ...TASK_STATUSES.map((s) => ({
+              id: s.id,
+              label: s.label,
+              count: topLevelTasks.filter((t) => t.status === s.id).length,
+            })),
+          ] as { id: "all" | "active" | TaskStatus; label: string; count: number }[]
+        ).map((f) => {
+          const active = statusFilter === f.id;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setStatusFilter(f.id)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                active
+                  ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                  : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {f.label} ({f.count})
+            </button>
+          );
+        })}
+      </div>
+
       {/* Task List */}
-      {topLevelTasks.length === 0 ? (
+      {filteredTasks.length === 0 ? (
         <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border-subtle)] p-8 text-center text-sm text-[var(--text-secondary)]">
-          Задач пока нет. Добавьте первую задачу выше.
+          {topLevelTasks.length === 0
+            ? "Задач пока нет. Добавьте первую задачу выше."
+            : "Нет задач с выбранным статусом."}
         </div>
       ) : (
         <div className="space-y-2.5">
-          {topLevelTasks.map((task) => {
+          {filteredTasks.map((task) => {
             const isDone = task.status === "done";
             const priorityMeta = TASK_PRIORITIES.find(
               (p) => p.id === task.priority
