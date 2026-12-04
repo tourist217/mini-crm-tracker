@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-contrast: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --font-active: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Default (corporate) light/dark tokens */
+  --bg-app-light: #f4f6fb;
+  --bg-app-dark: #0b1120;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #111827;
+  --bg-elevated-light: #f8fafc;
+  --bg-elevated-dark: #1e293b;
+
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f1f5f9;
+  --text-secondary-light: #475569;
+  --text-secondary-dark: #94a3b8;
+
+  --border-subtle-light: #e2e8f0;
+  --border-subtle-dark: #1e293b;
+
+  --bg-app: light-dark(var(--bg-app-light), var(--bg-app-dark));
+  --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+  --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+  --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+  --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+  --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+
+  --color-scrollbar-track: light-dark(#e2e8f0, #0f172a);
+  --color-scrollbar-thumb: light-dark(#94a3b8, #334155);
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+  accent-color: var(--accent);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Theme Presets */
+:root[data-theme-preset="minimal"] {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --bg-app-light: #faf7f2;
+  --bg-app-dark: #161310;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #1f1b16;
+  --bg-elevated-light: #f5efe6;
+  --bg-elevated-dark: #2a241d;
+  --border-subtle-light: #e7dfd3;
+  --border-subtle-dark: #332c24;
+}
+
+:root[data-theme-preset="cyberpunk"] {
+  --accent: #06b6d4;
+  --accent-hover: #0891b2;
+  --bg-app-light: #ecfeff;
+  --bg-app-dark: #070815;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #0e1026;
+  --bg-elevated-light: #e0f2fe;
+  --bg-elevated-dark: #161938;
+  --border-subtle-light: #bae6fd;
+  --border-subtle-dark: #252b5c;
+}
+
+:root[data-theme-preset="matcha"] {
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --bg-app-light: #f3f7f4;
+  --bg-app-dark: #0c1510;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #132018;
+  --bg-elevated-light: #e7f0ea;
+  --bg-elevated-dark: #1a2c21;
+  --border-subtle-light: #d1e2d6;
+  --border-subtle-dark: #22382b;
+}
+
+:root[data-theme-preset="retro"] {
+  --accent: #22c55e;
+  --accent-hover: #16a34a;
+  --bg-app-light: #f4f6ef;
+  --bg-app-dark: #070c08;
+  --bg-surface-light: #fcfdf9;
+  --bg-surface-dark: #0d160f;
+  --bg-elevated-light: #e8ede0;
+  --bg-elevated-dark: #132116;
+  --border-subtle-light: #cbd5be;
+  --border-subtle-dark: #1f3624;
+}
+
+/* Radius variations */
+:root[data-radius="sharp"] {
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+}
+
+:root[data-radius="pill"] {
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+}
+
+/* Font variations */
+:root[data-font="mono"] {
+  --font-active: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root[data-font="rounded"] {
+  --font-active: "Nunito", "SF Pro Rounded", ui-rounded, system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-active);
+  min-height: 100%;
+}
+
+/* Native <dialog> best practices */
+dialog:modal {
+  overscroll-behavior: contain;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 0;
+  max-width: min(92vw, 720px);
+  width: 100%;
+  margin: auto;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
