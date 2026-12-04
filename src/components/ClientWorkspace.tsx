@@ -13,6 +13,7 @@ import {
   PhoneCall,
   Send,
   Sparkles,
+  StickyNote,
   Trash2,
 } from "lucide-react";
 import { CLIENT_STAGES } from "@/lib/constants";
@@ -36,7 +37,7 @@ interface ClientWorkspaceProps {
   onClientDeleted: () => void;
 }
 
-type TabId = "tasks" | "card" | "chat" | "calls";
+type TabId = "tasks" | "notes" | "card" | "chat" | "calls";
 
 export function ClientWorkspace({
   clientId,
@@ -54,6 +55,9 @@ export function ClientWorkspace({
 
   const [lastCommitDraft, setLastCommitDraft] = useState("");
   const [commitSaved, setCommitSaved] = useState(false);
+
+  const [notesDraft, setNotesDraft] = useState("");
+  const [notesSaved, setNotesSaved] = useState(false);
 
   const [cardDraft, setCardDraft] = useState<Partial<Client>>({});
   const [cardSaved, setCardSaved] = useState(false);
@@ -78,6 +82,7 @@ export function ClientWorkspace({
       setMessages(data.messages ?? []);
       setCalls(data.calls ?? []);
       setLastCommitDraft(data.client?.last_commit ?? "");
+      setNotesDraft(data.client?.notes ?? "");
       setCardDraft(data.client ?? {});
     } finally {
       setLoading(false);
@@ -107,6 +112,12 @@ export function ClientWorkspace({
     await patchClient({ last_commit: lastCommitDraft });
     setCommitSaved(true);
     setTimeout(() => setCommitSaved(false), 2000);
+  }
+
+  async function saveNotes() {
+    await patchClient({ notes: notesDraft });
+    setNotesSaved(true);
+    setTimeout(() => setNotesSaved(false), 2000);
   }
 
   async function saveCard(e: React.FormEvent) {
@@ -345,6 +356,7 @@ export function ClientWorkspace({
         {(
           [
             { id: "tasks", label: `Задачи (${tasks.filter((t) => t.status !== "done").length})` },
+            { id: "notes", label: "Заметки" },
             { id: "card", label: "Карточка и ссылки ЦРМ" },
             { id: "chat", label: `Переписка (${messages.length})` },
             { id: "calls", label: `Звонки и записи (${calls.length})` },
@@ -377,6 +389,45 @@ export function ClientWorkspace({
             onClientUpdated();
           }}
         />
+      )}
+
+      {tab === "notes" && (
+        <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+              <StickyNote className="h-4 w-4 text-[var(--accent)]" />
+              <span>
+                Свободные заметки по клиенту (сохраняются автоматически при уходе с поля или по кнопке)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={saveNotes}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-contrast)] hover:opacity-90"
+            >
+              {notesSaved ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  Сохранено
+                </>
+              ) : (
+                "Сохранить заметки"
+              )}
+            </button>
+          </div>
+          <textarea
+            rows={12}
+            value={notesDraft}
+            onChange={(e) => setNotesDraft(e.target.value)}
+            onBlur={() => {
+              if (notesDraft !== (client.notes ?? "")) {
+                saveNotes();
+              }
+            }}
+            placeholder="Пишите любые заметки, нюансы работы с клиентом, договорённости, пароли/доступы, особенности..."
+            className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-sm leading-relaxed outline-none focus:border-[var(--accent)]"
+          />
+        </div>
       )}
 
       {tab === "card" && (
