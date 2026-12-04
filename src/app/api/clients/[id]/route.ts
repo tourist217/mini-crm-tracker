@@ -53,11 +53,18 @@ export async function GET(
         };
       });
 
+    const clientNotes = db
+      .prepare(
+        `SELECT * FROM client_notes WHERE client_id = ? ORDER BY updated_at DESC, id DESC`
+      )
+      .all(Number(id));
+
     return NextResponse.json({
       client: parseClientRow(row),
       tasks,
       messages,
       calls,
+      client_notes: clientNotes,
     });
   } catch (err) {
     return NextResponse.json(

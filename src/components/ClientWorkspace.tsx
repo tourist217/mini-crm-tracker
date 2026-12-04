@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Phone,
   PhoneCall,
+  Plus,
   Send,
   Sparkles,
   StickyNote,
@@ -21,12 +22,14 @@ import type {
   CallRecord,
   ChatMessage,
   Client,
+  ClientNote,
   ClientStage,
   Task,
   TeamMember,
 } from "@/lib/types";
 import { CallWindowModal } from "./CallWindowModal";
 import { ClientBriefModal } from "./ClientBriefModal";
+import { ModalDialog } from "./ModalDialog";
 import { TaskListPanel } from "./TaskListPanel";
 
 interface ClientWorkspaceProps {
@@ -56,8 +59,12 @@ export function ClientWorkspace({
   const [lastCommitDraft, setLastCommitDraft] = useState("");
   const [commitSaved, setCommitSaved] = useState(false);
 
-  const [notesDraft, setNotesDraft] = useState("");
-  const [notesSaved, setNotesSaved] = useState(false);
+  const [clientNotes, setClientNotes] = useState<ClientNote[]>([]);
+  const [newNoteTitle, setNewNoteTitle] = useState("");
+  const [newNoteContent, setNewNoteContent] = useState("");
+  const [activeNote, setActiveNote] = useState<ClientNote | null>(null);
+  const [editNoteTitle, setEditNoteTitle] = useState("");
+  const [editNoteContent, setEditNoteContent] = useState("");
 
   const [cardDraft, setCardDraft] = useState<Partial<Client>>({});
   const [cardSaved, setCardSaved] = useState(false);
@@ -82,7 +89,7 @@ export function ClientWorkspace({
       setMessages(data.messages ?? []);
       setCalls(data.calls ?? []);
       setLastCommitDraft(data.client?.last_commit ?? "");
-      setNotesDraft(data.client?.notes ?? "");
+      setClientNotes(data.client_notes ?? []);
       setCardDraft(data.client ?? {});
     } finally {
       setLoading(false);
@@ -114,10 +121,46 @@ export function ClientWorkspace({
     setTimeout(() => setCommitSaved(false), 2000);
   }
 
-  async function saveNotes() {
-    await patchClient({ notes: notesDraft });
-    setNotesSaved(true);
-    setTimeout(() => setNotesSaved(false), 2000);
+  async function createClientNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newNoteTitle.trim() && !newNoteContent.trim()) return;
+    const res = await fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: clientId,
+        title: newNoteTitle.trim(),
+        content: newNoteContent,
+      }),
+    });
+    if (res.ok) {
+      setNewNoteTitle("");
+      setNewNoteContent("");
+      loadDetails();
+    }
+  }
+
+  async function updateActiveNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeNote) return;
+    const res = await fetch(`/api/notes/${activeNote.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: editNoteTitle.trim() || "Без названия",
+        content: editNoteContent,
+      }),
+    });
+    if (res.ok) {
+      setActiveNote(null);
+      loadDetails();
+    }
+  }
+
+  async function deleteClientNote(noteId: number) {
+    await fetch(`/api/notes/${noteId}`, { method: "DELETE" });
+    if (activeNote?.id === noteId) setActiveNote(null);
+    loadDetails();
   }
 
   async function saveCard(e: React.FormEvent) {
@@ -356,7 +399,7 @@ export function ClientWorkspace({
         {(
           [
             { id: "tasks", label: `Задачи (${tasks.filter((t) => t.status !== "done").length})` },
-            { id: "notes", label: "Заметки" },
+            { id: "notes", label: `Заметки (${clientNotes.length})` },
             { id: "card", label: "Карточка и ссылки ЦРМ" },
             { id: "chat", label: `Переписка (${messages.length})` },
             { id: "calls", label: `Звонки и записи (${calls.length})` },
@@ -392,41 +435,95 @@ export function ClientWorkspace({
       )}
 
       {tab === "notes" && (
-        <div className="space-y-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+        <div className="space-y-4">
+          {/* Create Note Form */}
+          <form
+            onSubmit={createClientNote}
+            className="space-y-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
               <StickyNote className="h-4 w-4 text-[var(--accent)]" />
-              <span>
-                Свободные заметки по клиенту (сохраняются автоматически при уходе с поля или по кнопке)
-              </span>
+              <span>Новая заметка по клиенту</span>
             </div>
-            <button
-              type="button"
-              onClick={saveNotes}
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent-contrast)] hover:opacity-90"
-            >
-              {notesSaved ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  Сохранено
-                </>
-              ) : (
-                "Сохранить заметки"
-              )}
-            </button>
-          </div>
-          <textarea
-            rows={12}
-            value={notesDraft}
-            onChange={(e) => setNotesDraft(e.target.value)}
-            onBlur={() => {
-              if (notesDraft !== (client.notes ?? "")) {
-                saveNotes();
-              }
-            }}
-            placeholder="Пишите любые заметки, нюансы работы с клиентом, договорённости, пароли/доступы, особенности..."
-            className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-sm leading-relaxed outline-none focus:border-[var(--accent)]"
-          />
+            <input
+              type="text"
+              value={newNoteTitle}
+              onChange={(e) => setNewNoteTitle(e.target.value)}
+              placeholder="Заголовок заметки (необязательно)..."
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm font-medium outline-none focus:border-[var(--accent)]"
+            />
+            <textarea
+              rows={4}
+              value={newNoteContent}
+              onChange={(e) => setNewNoteContent(e.target.value)}
+              placeholder="Напишите заметку в свободной форме..."
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-sm leading-relaxed outline-none focus:border-[var(--accent)]"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={!newNoteTitle.trim() && !newNoteContent.trim()}
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:opacity-90 disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Сохранить заметку
+              </button>
+            </div>
+          </form>
+
+          {/* Note Cards Grid */}
+          {clientNotes.length === 0 ? (
+            <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border-subtle)] p-8 text-center text-sm text-[var(--text-secondary)]">
+              Заметок пока нет. Напишите первую заметку выше — она сохранится как отдельная карточка.
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {clientNotes.map((note) => (
+                <div
+                  key={note.id}
+                  onClick={() => {
+                    setActiveNote(note);
+                    setEditNoteTitle(note.title);
+                    setEditNoteContent(note.content);
+                  }}
+                  className="group flex cursor-pointer flex-col justify-between rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 transition hover:border-[var(--accent)]"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-sm font-semibold group-hover:text-[var(--accent)]">
+                        {note.title}
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteClientNote(note.id);
+                        }}
+                        title="Удалить заметку"
+                        className="rounded p-1 text-[var(--text-secondary)] opacity-70 hover:bg-red-500/10 hover:text-red-500 hover:opacity-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {note.content && (
+                      <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap text-xs text-[var(--text-secondary)]">
+                        {note.content}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-3 text-[11px] text-[var(--text-secondary)]">
+                    Обновлено:{" "}
+                    {new Date(note.updated_at).toLocaleString("ru-RU", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -823,6 +920,65 @@ export function ClientWorkspace({
         clientId={client.id}
         clientName={client.name}
       />
+
+      {/* Edit / View Note Modal */}
+      <ModalDialog
+        open={Boolean(activeNote)}
+        onClose={() => setActiveNote(null)}
+        title="Заметка по клиенту"
+        maxWidthClass="max-w-xl"
+      >
+        <form onSubmit={updateActiveNote} className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">
+              Заголовок
+            </label>
+            <input
+              type="text"
+              value={editNoteTitle}
+              onChange={(e) => setEditNoteTitle(e.target.value)}
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm font-medium outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-[var(--text-secondary)]">
+              Текст заметки
+            </label>
+            <textarea
+              rows={8}
+              value={editNoteContent}
+              onChange={(e) => setEditNoteContent(e.target.value)}
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-sm leading-relaxed outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+          <div className="flex items-center justify-between pt-2">
+            <button
+              type="button"
+              onClick={() => activeNote && deleteClientNote(activeNote.id)}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-red-500/40 px-3 py-2 text-xs font-medium text-red-500 hover:bg-red-500/10"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Удалить
+            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveNote(null)}
+                className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-3 py-2 text-xs"
+              >
+                Закрыть
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)]"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Сохранить изменения
+              </button>
+            </div>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

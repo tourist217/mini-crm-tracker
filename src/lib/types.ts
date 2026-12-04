@@ -98,6 +98,15 @@ export interface CallRecord {
   created_at: string;
 }
 
+export interface ClientNote {
+  id: number;
+  client_id: number;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AppSettings {
   telegram_bot_token: string;
   telegram_default_chat_id: string;
