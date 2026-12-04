@@ -150,19 +150,8 @@ export default function HomePage() {
             })}
           </nav>
 
-          {/* Right Controls: WIP meter & Theme toggle */}
+          {/* Right Controls: Theme toggle */}
           <div className="flex items-center gap-2.5">
-            <div
-              title="Количество активных задач в работе"
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                wip.overloaded
-                  ? "bg-red-500/15 text-red-500 ring-1 ring-red-500/40"
-                  : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-              }`}
-            >
-              В работе: {wip.activeCount} / {wip.limit}
-            </div>
-
             <button
               type="button"
               onClick={toggleLightDark}
