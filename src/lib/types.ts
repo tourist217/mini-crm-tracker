@@ -107,6 +107,70 @@ export interface ClientNote {
   updated_at: string;
 }
 
+export interface BpmContact {
+  id: number;
+  account_id: number;
+  full_name: string;
+  position: string | null;
+  phone: string | null;
+  email: string | null;
+  created_at: string;
+}
+
+export interface BpmAccount {
+  id: number;
+  external_bpm_id: string;
+  name: string;
+  bpm_url: string;
+  client_id: number | null;
+  deals_count?: number;
+  contacts_count?: number;
+  contacts?: BpmContact[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BpmDeal {
+  id: number;
+  external_bpm_id: string;
+  title: string;
+  created_at: string;
+  account_id: number | null;
+  account_external_bpm_id?: string | null;
+  account_name?: string | null;
+  account_bpm_url?: string | null;
+  account_client_id?: number | null;
+  product_id: string | null;
+  product_name: string | null;
+  stage_id: string | null;
+  stage_name: string | null;
+  amount: number;
+  owner_id: string | null;
+  owner_name: string | null;
+  bpm_url: string;
+  contacts?: BpmContact[];
+  updated_at: string;
+}
+
+export interface BpmImportPreviewRow {
+  external_bpm_id: string;
+  title: string;
+  created_at: string;
+  account_external_id: string | null;
+  account_name: string | null;
+  account_bpm_url: string | null;
+  product_id: string | null;
+  product_name: string | null;
+  stage_id: string | null;
+  stage_name: string | null;
+  amount: number;
+  owner_id: string | null;
+  owner_name: string | null;
+  bpm_url: string;
+  deal_action: "create" | "update";
+  account_action: "create" | "update" | "none";
+}
+
 export interface AppSettings {
   telegram_bot_token: string;
   telegram_default_chat_id: string;

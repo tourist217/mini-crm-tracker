@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertOctagon,
+  Briefcase,
   Calendar,
   CheckSquare,
   Moon,
@@ -10,6 +11,7 @@ import {
   Sun,
   Users,
 } from "lucide-react";
+import { BpmSoftView } from "@/components/BpmSoftView";
 import { CalendarView } from "@/components/CalendarView";
 import { ClientsView } from "@/components/ClientsView";
 import { PersonalTasksView } from "@/components/PersonalTasksView";
@@ -17,7 +19,7 @@ import { SettingsView } from "@/components/SettingsView";
 import { useTheme } from "@/components/ThemeProvider";
 import type { AppSettings, Client, Task, TeamMember } from "@/lib/types";
 
-type NavTab = "clients" | "personal" | "calendar" | "settings";
+type NavTab = "clients" | "bpmsoft" | "personal" | "calendar" | "settings";
 
 export default function HomePage() {
   const { config, toggleLightDark } = useTheme();
@@ -121,6 +123,7 @@ export default function HomePage() {
             {(
               [
                 { id: "clients", label: `Клиенты (${clients.length})`, icon: Users },
+                { id: "bpmsoft", label: "BPMSoft / Сделки", icon: Briefcase },
                 {
                   id: "personal",
                   label: `Личные задачи (${personalCount})`,
@@ -202,6 +205,16 @@ export default function HomePage() {
                 selectedClientId={selectedClientId}
                 onSelectClient={setSelectedClientId}
                 onRefresh={loadAll}
+              />
+            )}
+
+            {nav === "bpmsoft" && (
+              <BpmSoftView
+                onOpenClientInTracker={(cid) => {
+                  setSelectedClientId(cid);
+                  setNav("clients");
+                }}
+                onRefreshClients={loadAll}
               />
             )}
 

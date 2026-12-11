@@ -120,6 +120,43 @@ function initSchema(db: DatabaseSync) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS bpm_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      external_bpm_id TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      bpm_url TEXT NOT NULL,
+      client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS bpm_deals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      external_bpm_id TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      account_id INTEGER REFERENCES bpm_accounts(id) ON DELETE SET NULL,
+      product_id TEXT,
+      product_name TEXT,
+      stage_id TEXT,
+      stage_name TEXT,
+      amount REAL NOT NULL DEFAULT 0,
+      owner_id TEXT,
+      owner_name TEXT,
+      bpm_url TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS bpm_contacts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_id INTEGER NOT NULL REFERENCES bpm_accounts(id) ON DELETE CASCADE,
+      full_name TEXT NOT NULL,
+      position TEXT,
+      phone TEXT,
+      email TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
